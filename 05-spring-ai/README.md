@@ -84,7 +84,7 @@ Run the application and tests:
 - Educational final project focused on AI plus architectural discipline.
 - External provider integration tests may require active credentials.
 
-## Minha entrega (Desafio de Projeto)
+## Minha entrega (Desafio1 de Projeto)
 
 ### O que o projeto faz
 
