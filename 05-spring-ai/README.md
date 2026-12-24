@@ -84,16 +84,16 @@ Run the application and tests:
 - Educational final project focused on AI plus architectural discipline.
 - External provider integration tests may require active credentials.
 
-## Minha entrega (Desafio1 de Projeto)
+## Minha entrega (Desafio de Projeto)
 
 ### O que o projeto faz
 
-ste projeto é uma API de orçamento que entende a intenção de comandos de voz e registra ou consulta movimentações financeiras. Quando o cliente envia um áudio para POST /transactions/ai, o fluxo é:
+Este projeto é uma API de orçamento que entende a intenção de comandos de voz e registra ou consulta movimentações financeiras. Quando o cliente envia um áudio para `POST /transactions/ai`, o fluxo é:
 
-TranscriptionModel — áudio → texto
-ChatClient + @Tool — a IA escolhe o caso de uso
-PersistTransactionUseCase / TransactionRepository — salvar ou consultar
-TextToSpeechModel — texto → MP3
+1. `TranscriptionModel` — áudio → texto
+2. `ChatClient` + `@Tool` — a IA escolhe o caso de uso
+3. `PersistTransactionUseCase` / `TransactionRepository` — salvar ou consultar
+4. `TextToSpeechModel` — texto → MP3
 
 ### Como executar
 
@@ -107,23 +107,25 @@ No PowerShell, dentro da pasta `05-spring-ai`:
 ```powershell
 docker compose up -d
 $env:OPENAI_API_KEY = "sua_chave_aqui"
-.\gradlew.bat bootRun 
+.\gradlew.bat bootRun
+```
 
-Para rodar os testes: .\gradlew.bat test
+Para rodar os testes: `.\gradlew.bat test`
 
-Observação: o fluxo completo de voz (áudio → texto → IA → áudio) precisa de OPENAI_API_KEY. A chave fica só na variável de ambiente e não é commitada. Os testes unitários da melhoria rodam sem chave, sem banco e sem internet.
+> **Observação:** o fluxo completo de voz (áudio → texto → IA → áudio) precisa de `OPENAI_API_KEY`. A chave fica só na variável de ambiente e não é commitada. Os testes unitários da melhoria rodam sem chave, sem banco e sem internet.
 
-### Melhoria implementada`
-Escolhi implementar validações antes de salvar uma transação, em PersistTransactionUseCase.execute(). A razão de colocar a regra nesse ponto é que ele é uma porta de entrada única: tanto o POST /transactions quanto o @Tool("persist-transaction") passam por ali antes do save, então a IA não consegue burlar as regras da aplicação. As validações são: descrição não nula e não vazia, e valor (amount, em centavos) maior que zero. Quando algo é inválido, lanço IllegalArgumentException e o save não é chamado. Comprovei isso com 4 testes unitários (valor zero, descrição vazia, descrição nula e caso válido).
+### Melhoria implementada
+
+Escolhi implementar validações antes de salvar uma transação, em `PersistTransactionUseCase.execute()`. A razão de colocar a regra nesse ponto é que ele é uma porta de entrada única: tanto o `POST /transactions` quanto o `@Tool("persist-transaction")` passam por ali antes do `save`, então a IA não consegue burlar as regras da aplicação. As validações são: descrição não nula e não vazia, e valor (`amount`, em centavos) maior que zero. Quando algo é inválido, lanço `IllegalArgumentException` e o `save` não é chamado. Comprovei isso com 4 testes unitários (valor zero, descrição vazia, descrição nula e caso válido).
 
 ### Tecnologias
 
-Java 25
-Spring Boot 4.0.5
-Spring AI 2.0.0-M4 (spring-ai-starter-model-openai: ChatClient, Tool Calling, TranscriptionModel, TextToSpeechModel)
-Spring Web + Spring Data JPA + MySQL
-Gradle (wrapper 9.4.1)
-JUnit 5 + Mockito (testes unitários)
+- Java 25
+- Spring Boot 4.0.5
+- Spring AI 2.0.0-M4 (`spring-ai-starter-model-openai`: `ChatClient`, Tool Calling, `TranscriptionModel`, `TextToSpeechModel`)
+- Spring Web + Spring Data JPA + MySQL
+- Gradle (wrapper 9.4.1)
+- JUnit 5 + Mockito (testes unitários)
 
 ### Como testar
 
@@ -131,23 +133,20 @@ Execute o teste unitário da melhoria (não precisa de chave de API, banco ou in
 
 ```powershell
 .\gradlew.bat test --tests "dio.budgeting.application.PersistTransactionUseCaseTest"
+```
+
 Os 4 testes verificam:
 
-valor igual a zero → lança IllegalArgumentException e não salva;
+- valor igual a zero → lança `IllegalArgumentException` e não salva;
+- descrição vazia ou com apenas espaços → lança `IllegalArgumentException` e não salva;
+- descrição nula → lança `IllegalArgumentException` e não salva;
+- dados válidos → salva a transação normalmente.
 
-descrição vazia ou com apenas espaços → lança IllegalArgumentException e não salva;
+> Os testes de integração (`*IT.java`) e o `BudgetingApplicationTests` exigem `OPENAI_API_KEY` e/ou MySQL, por isso não foram executados neste ambiente sem credenciais.
 
-descrição nula → lança IllegalArgumentException e não salva;
+### O que aprendi
 
-dados válidos → salva a transação normalmente.
-
-Os testes de integração (*IT.java) e o BudgetingApplicationTests exigem OPENAI_API_KEY e/ou MySQL, por isso não foram executados neste ambiente sem credenciais.
-
-O que aprendi**
-
- Antes eu tinha dificuldade em separar regra de negócio de tecnologia; agora entendi que o domain define os dados e as regras, o application executa os casos de uso e a infrastructure conecta a aplicação ao mundo externo (HTTP, banco e IA).
-
- Aprendi que a IA não deve acessar o banco direto nem furar as regras da aplicação — ela só escolhe qual @Tool chamar, e quem valida e salva é o PersistTransactionUseCase. Isso evita salvar transações inválidas e garante a mesma regra para o REST e para o comando de voz.
-
- Entendi que um mock é um dublê do repositório, e isso me permitiu testar a validação do caso de uso sem precisar de MySQL, chave da OpenAI nem internet.
+- Antes eu tinha dificuldade em separar regra de negócio de tecnologia; agora entendi que o `domain` define os dados e as regras, o `application` executa os casos de uso e a `infrastructure` conecta a aplicação ao mundo externo (HTTP, banco e IA).
+- Aprendi que a IA não deve acessar o banco direto nem furar as regras da aplicação — ela só escolhe qual `@Tool` chamar, e quem valida e salva é o `PersistTransactionUseCase`. Isso evita salvar transações inválidas e garante a mesma regra para o REST e para o comando de voz.
+- Entendi que um `mock` é um dublê do repositório, e isso me permitiu testar a validação do caso de uso sem precisar de MySQL, chave da OpenAI nem internet.
 
